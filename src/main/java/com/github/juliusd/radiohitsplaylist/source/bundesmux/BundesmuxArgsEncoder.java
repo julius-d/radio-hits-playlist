@@ -3,6 +3,8 @@ package com.github.juliusd.radiohitsplaylist.source.bundesmux;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -11,16 +13,16 @@ import tools.jackson.databind.node.ObjectNode;
 public class BundesmuxArgsEncoder {
 
   private static final ObjectMapper objectMapper = new ObjectMapper();
+  private static final DateTimeFormatter START_FORMAT =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
   public static String buildArgs(String channelIdentifier, Instant start, int page, int limit) {
     try {
-      String startISO = start.toString();
-      ObjectNode root = objectMapper.createObjectNode();
+      String startISO = START_FORMAT.format(start);
       ObjectNode t = objectMapper.createObjectNode();
 
       t.put("t", 9);
       t.put("i", 0);
-      t.put("l", 1);
 
       ArrayNode a = objectMapper.createArrayNode();
       ObjectNode entry = objectMapper.createObjectNode();
@@ -62,19 +64,17 @@ public class BundesmuxArgsEncoder {
 
       p.set("k", k);
       p.set("v", v);
-      p.put("s", 4);
       entry.set("p", p);
       entry.put("o", 0);
 
       a.add(entry);
       t.set("a", a);
       t.put("o", 0);
-      root.set("t", t);
-      root.put("f", 31);
-      root.set("m", objectMapper.createArrayNode());
 
-      String json = objectMapper.writeValueAsString(root);
-      return URLEncoder.encode(json, StandardCharsets.UTF_8);
+      String json = objectMapper.writeValueAsString(t);
+      // The server expects the payload length (in hex, 8 digits) as a prefix
+      String payload = String.format(";0x%08x;%s", json.length(), json);
+      return URLEncoder.encode(payload, StandardCharsets.UTF_8);
     } catch (Exception e) {
       throw new RuntimeException("Failed to build args parameter", e);
     }

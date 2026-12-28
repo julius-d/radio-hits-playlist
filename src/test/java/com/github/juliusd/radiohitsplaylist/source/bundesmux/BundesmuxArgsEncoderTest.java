@@ -21,7 +21,7 @@ class BundesmuxArgsEncoderTest {
 
     assertThat(decoded).contains("\"t\":9");
     assertThat(decoded).contains("\"i\":0");
-    assertThat(decoded).contains("\"l\":1");
+    assertThat(decoded).startsWith(";0x");
     assertThat(decoded).contains("\"t\":10");
     assertThat(decoded).contains("\"i\":1");
   }
@@ -30,7 +30,7 @@ class BundesmuxArgsEncoderTest {
   void shouldIncludeAllParameters() throws Exception {
     String channelIdentifier = "my-channel";
     Instant start = Instant.parse("2024-02-20T12:30:45.000Z");
-    String startISO = start.toString();
+    String startISO = "2024-02-20T12:30:45.000Z";
     int page = 2;
     int limit = 100;
 
@@ -77,11 +77,25 @@ class BundesmuxArgsEncoderTest {
     String decoded = URLDecoder.decode(args, StandardCharsets.UTF_8);
 
     // Should be valid JSON with proper structure
-    assertThat(decoded).startsWith("{");
-    assertThat(decoded).endsWith("}");
+    String json = decoded.substring(decoded.indexOf(";", 1) + 1);
+    assertThat(json).startsWith("{");
+    assertThat(json).endsWith("}");
     assertThat(decoded).contains("\"k\":");
     assertThat(decoded).contains("\"v\":");
     assertThat(decoded).contains("\"a\":");
     assertThat(decoded).contains("\"p\":");
+  }
+
+  @Test
+  void shouldPrefixPayloadWithHexLength() {
+    Instant start = Instant.parse("2026-12-28T17:52:00Z");
+    String decoded =
+        URLDecoder.decode(
+            BundesmuxArgsEncoder.buildArgs("relax", start, 1, 20), StandardCharsets.UTF_8);
+
+    assertThat(decoded)
+        .isEqualTo(
+            ";0x000000c3;{\"t\":9,\"i\":0,\"a\":[{\"t\":10,\"i\":1,\"p\":{\"k\":[\"channelIdentifier\",\"start\",\"page\",\"limit\"],"
+                + "\"v\":[{\"t\":1,\"s\":\"relax\"},{\"t\":1,\"s\":\"2026-12-28T17:52:00.000Z\"},{\"t\":0,\"s\":1},{\"t\":0,\"s\":20}]},\"o\":0}],\"o\":0}");
   }
 }

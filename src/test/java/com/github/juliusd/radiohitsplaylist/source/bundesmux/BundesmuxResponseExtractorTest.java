@@ -82,4 +82,30 @@ class BundesmuxResponseExtractorTest {
     assertThat(extracted).contains("\"hasNextPage\":false");
     assertThat(extracted).doesNotContain("$R[");
   }
+
+  @Test
+  void shouldConvertSerializedTreeResponse() {
+    String response =
+        ";0x00000667;{\"t\":10,\"i\":0,\"p\":{\"k\":[\"success\",\"data\",\"error\"],\"v\":[{\"t\":2,\"s\":2},"
+            + "{\"t\":10,\"i\":1,\"p\":{\"k\":[\"entries\",\"pagination\"],\"v\":[{\"t\":9,\"i\":2,\"a\":["
+            + "{\"t\":10,\"i\":3,\"p\":{\"k\":[\"id\",\"title\",\"endDate\"],\"v\":[{\"t\":0,\"s\":42},"
+            + "{\"t\":1,\"s\":\"FOR YOU\"},{\"t\":2,\"s\":0}]},\"o\":0}]},"
+            + "{\"t\":10,\"i\":4,\"p\":{\"k\":[\"hasNextPage\"],\"v\":[{\"t\":2,\"s\":3}]},\"o\":0}]},\"o\":0},"
+            + "{\"t\":2,\"s\":0}]},\"o\":0}";
+
+    String extracted = BundesmuxResponseExtractor.extractJson(response);
+
+    assertThat(extracted)
+        .isEqualTo(
+            "{\"success\":true,\"data\":{\"entries\":[{\"id\":42,\"title\":\"FOR YOU\",\"endDate\":null}],"
+                + "\"pagination\":{\"hasNextPage\":false}},\"error\":null}");
+  }
+
+  @Test
+  void shouldRejectUnsupportedNodeType() {
+    String response = ";0x00000010;{\"t\":99,\"s\":1}";
+    assertThatThrownBy(() -> BundesmuxResponseExtractor.extractJson(response))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Unsupported node type");
+  }
 }

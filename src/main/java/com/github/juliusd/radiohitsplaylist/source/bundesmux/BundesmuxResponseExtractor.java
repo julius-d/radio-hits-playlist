@@ -2,12 +2,58 @@ package com.github.juliusd.radiohitsplaylist.source.bundesmux;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Utility class for extracting JSON from JavaScript-wrapped Bundesmux API responses. */
 public class BundesmuxResponseExtractor {
 
   private static final Pattern SUCCESS_OBJECT_PATTERN =
       Pattern.compile("\\$R\\[0\\]=\\{success:.*");
+
+  private static final Pattern LENGTH_PREFIX_PATTERN = Pattern.compile("^;0x[0-9a-fA-F]+;");
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+  // Constants of the serializer: 0=null, 1=undefined, 2=true, 3=false
+  private static JsonNode convertNode(JsonNode node) {
+    JsonNodeFactory f = JsonNodeFactory.instance;
+    int type = node.path("t").asInt(-1);
+    JsonNode s = node.get("s");
+    switch (type) {
+      case 0, 1:
+        return s;
+      case 2:
+        return switch (s.asInt()) {
+          case 0, 1 -> f.nullNode();
+          case 2 -> f.booleanNode(true);
+          case 3 -> f.booleanNode(false);
+          default -> throw new IllegalArgumentException("Unsupported constant: " + s);
+        };
+      case 9:
+        ArrayNode array = f.arrayNode();
+        for (JsonNode element : node.path("a")) {
+          array.add(convertNode(element));
+        }
+        return array;
+      case 10:
+        ObjectNode object = f.objectNode();
+        JsonNode keys = node.path("p").path("k");
+        JsonNode values = node.path("p").path("v");
+        for (int i = 0; i < keys.size(); i++) {
+          object.set(keys.get(i).asString(), convertNode(values.get(i)));
+        }
+        return object;
+      default:
+        throw new IllegalArgumentException("Unsupported node type: " + type);
+    }
+  }
+
+  private static String convertSerializedTree(String payload) {
+    return OBJECT_MAPPER.writeValueAsString(convertNode(OBJECT_MAPPER.readTree(payload)));
+  }
 
   /**
    * Extracts JSON from a JavaScript-wrapped response. Handles JavaScript object notation by
@@ -23,7 +69,12 @@ public class BundesmuxResponseExtractor {
       throw new IllegalArgumentException("Response is null or empty");
     }
 
-    // Find the $R[0]={success:... part
+    String payload = LENGTH_PREFIX_PATTERN.matcher(jsResponse).replaceFirst("");
+    if (payload.startsWith("{\"t\":")) {
+      return convertSerializedTree(payload);
+    }
+
+    // Legacy format: find the $R[0]={success:... part
     Matcher objectMatcher = SUCCESS_OBJECT_PATTERN.matcher(jsResponse);
     if (!objectMatcher.find()) {
       throw new IllegalArgumentException("Could not find JSON in response");
