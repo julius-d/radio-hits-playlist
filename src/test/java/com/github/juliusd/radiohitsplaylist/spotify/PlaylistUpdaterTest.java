@@ -17,8 +17,7 @@ class PlaylistUpdaterTest {
   void isNormalizedMatch_exactMatch() {
     assertThat(
             PlaylistUpdater.isNormalizedMatch(
-                new Track("New Religion", "Bebe Rexha"),
-                spotify("New Religion", "Bebe Rexha")))
+                new Track("New Religion", "Bebe Rexha"), spotify("New Religion", "Bebe Rexha")))
         .isTrue();
   }
 
@@ -26,8 +25,7 @@ class PlaylistUpdaterTest {
   void isNormalizedMatch_caseDifference() {
     assertThat(
             PlaylistUpdater.isNormalizedMatch(
-                new Track("NEW RELIGION", "BEBE REXHA"),
-                spotify("New Religion", "Bebe Rexha")))
+                new Track("NEW RELIGION", "BEBE REXHA"), spotify("New Religion", "Bebe Rexha")))
         .isTrue();
   }
 
@@ -35,8 +33,7 @@ class PlaylistUpdaterTest {
   void isNormalizedMatch_separatorDifference() {
     assertThat(
             PlaylistUpdater.isNormalizedMatch(
-                new Track("Stay", "LEONY & CALUM SCOTT"),
-                spotify("Stay", "Leony", "Calum Scott")))
+                new Track("Stay", "LEONY & CALUM SCOTT"), spotify("Stay", "Leony", "Calum Scott")))
         .isTrue();
   }
 
@@ -62,8 +59,7 @@ class PlaylistUpdaterTest {
   void isNormalizedMatch_differentSong() {
     assertThat(
             PlaylistUpdater.isNormalizedMatch(
-                new Track("Different Title", "Bebe Rexha"),
-                spotify("New Religion", "Bebe Rexha")))
+                new Track("Different Title", "Bebe Rexha"), spotify("New Religion", "Bebe Rexha")))
         .isFalse();
   }
 

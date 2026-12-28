@@ -55,8 +55,7 @@ class TrackCacheTest {
 
   @Test
   void findTrack_matchesArtistSeparatorVariants() {
-    trackCache.storeTrack(
-        spotify("Stay", List.of("Leony", "Calum Scott"), "spotify:track:def"));
+    trackCache.storeTrack(spotify("Stay", List.of("Leony", "Calum Scott"), "spotify:track:def"));
 
     assertThat(trackCache.findTrack(new Track("Stay", "LEONY & CALUM SCOTT")))
         .contains(URI.create("spotify:track:def"));
@@ -86,8 +85,7 @@ class TrackCacheTest {
     trackCache.storeTrack(
         spotify("The Sound of Silence", List.of("Simon & Garfunkel"), "spotify:track:jkl"));
 
-    assertThat(
-            trackCache.findTrack(new Track("The Sound of Silence", "Simon & Garfunkel")))
+    assertThat(trackCache.findTrack(new Track("The Sound of Silence", "Simon & Garfunkel")))
         .contains(URI.create("spotify:track:jkl"));
   }
 

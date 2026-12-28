@@ -63,7 +63,8 @@ public class CacheMigrator {
       }
     }
 
-    System.out.println("\nDone. Migrated: " + migrated + ", Already done: " + resumed + ", Skipped: " + skipped);
+    System.out.println(
+        "\nDone. Migrated: " + migrated + ", Already done: " + resumed + ", Skipped: " + skipped);
   }
 
   private se.michaelthelin.spotify.model_objects.specification.Track fetchTrackWithRetry(
@@ -111,7 +112,8 @@ public class CacheMigrator {
     List<OldEntry> entries = new ArrayList<>();
     try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + SOURCE_PATH);
         Statement stmt = conn.createStatement();
-        ResultSet rs = stmt.executeQuery("SELECT artist, title, spotify_uri, created_at FROM tracks")) {
+        ResultSet rs =
+            stmt.executeQuery("SELECT artist, title, spotify_uri, created_at FROM tracks")) {
       while (rs.next()) {
         entries.add(
             new OldEntry(
