@@ -2,7 +2,10 @@ package com.github.juliusd.radiohitsplaylist.source.bundesmux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -40,7 +43,8 @@ class BundesmuxLoaderTest {
         createSuccessResponse(
             entry("SONG TITLE ONE", "ARTIST ONE", "2024-01-14T22:00:00.000Z"),
             entry("Mixed Case Song", "Mixed Artist", "2024-01-14T21:00:00.000Z"));
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(response);
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(response);
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -61,7 +65,8 @@ class BundesmuxLoaderTest {
             entry("SONG TITLE", "ARTIST NAME", "2024-01-14T22:00:00.000Z"),
             entry("Coming Up", "Coming Up", "2024-01-14T21:00:00.000Z"),
             entry("ANOTHER SONG", "ANOTHER ARTIST", "2024-01-14T20:00:00.000Z"));
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(response);
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(response);
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -91,7 +96,7 @@ class BundesmuxLoaderTest {
                 "2024-01-14T18:00:00.000Z",
                 "2024-01-14T18:03:00.000Z"));
 
-    when(mockClient.getMetadataHistory(anyString()))
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
         .thenReturn(firstResponse)
         .thenReturn(secondResponse)
         .thenReturn(createEmptyResponse());
@@ -124,7 +129,7 @@ class BundesmuxLoaderTest {
             entryWithEnd(
                 "SONG 5", "ARTIST 5", "2024-01-14T18:30:00.000Z", "2024-01-14T18:33:00.000Z"));
 
-    when(mockClient.getMetadataHistory(anyString()))
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
         .thenReturn(firstResponse)
         .thenReturn(secondResponse)
         .thenReturn(thirdResponse)
@@ -145,7 +150,8 @@ class BundesmuxLoaderTest {
     // given - response with entry before the cutoff time (2024-01-13T23:00:00.000Z)
     String response =
         createSuccessResponse(entry("LAST SONG", "LAST ARTIST", "2024-01-13T22:00:00.000Z"));
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(response);
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(response);
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -157,7 +163,8 @@ class BundesmuxLoaderTest {
   @Test
   void shouldHandleEmptyResponse() {
     // given
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(createEmptyResponse());
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(createEmptyResponse());
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -167,10 +174,11 @@ class BundesmuxLoaderTest {
   }
 
   @Test
-  void shouldHandleUnsuccessfulResponse() {
+  void shouldHandleResponseWithoutDocs() {
     // given
-    String response = "$R[0]={success:!1,error:\"Some error\"}";
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(response);
+    String response = "{\"message\":\"Something went wrong\"}";
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(response);
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -182,7 +190,8 @@ class BundesmuxLoaderTest {
   @Test
   void shouldThrowExceptionOnInvalidJson() {
     // given
-    when(mockClient.getMetadataHistory(anyString())).thenReturn("Invalid response");
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn("Invalid response");
 
     // when / then
     assertThatThrownBy(() -> bundesmuxLoader.load(TEST_STREAM_NAME))
@@ -194,12 +203,13 @@ class BundesmuxLoaderTest {
   void shouldHandleNullTitleOrArtist() {
     // given
     String response =
-        "$R[0]={success:!0,data:{entries:["
-            + "{id:1,title:null,artist:\"ARTIST\",startDate:\"2024-01-14T22:00:00.000Z\"},"
-            + "{id:2,title:\"TITLE\",artist:null,startDate:\"2024-01-14T21:00:00.000Z\"},"
-            + "{id:3,title:\"VALID TITLE\",artist:\"VALID ARTIST\",startDate:\"2024-01-14T20:00:00.000Z\"}"
-            + "]}}";
-    when(mockClient.getMetadataHistory(anyString())).thenReturn(response);
+        "{\"docs\":["
+            + "{\"id\":1,\"title\":null,\"artist\":\"ARTIST\",\"startDate\":\"2024-01-14T22:00:00.000Z\"},"
+            + "{\"id\":2,\"title\":\"TITLE\",\"artist\":null,\"startDate\":\"2024-01-14T21:00:00.000Z\"},"
+            + "{\"id\":3,\"title\":\"VALID TITLE\",\"artist\":\"VALID ARTIST\",\"startDate\":\"2024-01-14T20:00:00.000Z\"}"
+            + "]}";
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(response);
 
     // when
     List<Track> result = bundesmuxLoader.load(TEST_STREAM_NAME);
@@ -213,7 +223,7 @@ class BundesmuxLoaderTest {
   @Test
   void shouldMakeMultipleRequestsUntilFullDayCollected() {
     // given
-    when(mockClient.getMetadataHistory(anyString()))
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
         .thenReturn(
             createSuccessResponse(
                 entryWithEnd(
@@ -232,24 +242,16 @@ class BundesmuxLoaderTest {
     bundesmuxLoader.load(TEST_STREAM_NAME);
 
     // then - should make at least 3 requests
-    verify(mockClient, times(4)).getMetadataHistory(anyString());
+    verify(mockClient, times(4))
+        .getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt());
   }
 
   private String createSuccessResponse(String... entries) {
-    StringBuilder json = new StringBuilder();
-    json.append("$R[0]={success:!0,data:{entries:[");
-    for (int i = 0; i < entries.length; i++) {
-      json.append(entries[i]);
-      if (i < entries.length - 1) {
-        json.append(",");
-      }
-    }
-    json.append("]}}");
-    return json.toString();
+    return "{\"docs\":[" + String.join(",", entries) + "],\"hasNextPage\":false}";
   }
 
   private String createEmptyResponse() {
-    return "$R[0]={success:!0,data:{entries:[]}}";
+    return "{\"docs\":[],\"hasNextPage\":false}";
   }
 
   private String entry(String title, String artist, String startDate) {
@@ -257,9 +259,43 @@ class BundesmuxLoaderTest {
   }
 
   private String entryWithEnd(String title, String artist, String startDate, String endDate) {
-    String endPart = endDate != null ? ",endDate:\"" + endDate + "\"" : ",endDate:null";
+    String endPart = endDate != null ? ",\"endDate\":\"" + endDate + "\"" : ",\"endDate\":null";
     return String.format(
-        "{id:%s,title:\"%s\",artist:\"%s\",startDate:\"%s\"%s}",
+        "{\"id\":%s,\"title\":\"%s\",\"artist\":\"%s\",\"startDate\":\"%s\"%s}",
         System.nanoTime(), title, artist, startDate, endPart);
+  }
+
+  @Test
+  void shouldRequestFirstPageOfTwentyEntriesStartingYesterdayEvening() {
+    // given
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(createEmptyResponse());
+
+    // when
+    bundesmuxLoader.load(TEST_STREAM_NAME);
+
+    // then
+    verify(mockClient)
+        .getMetadataHistory(
+            eq(TEST_STREAM_NAME), eq(Instant.parse("2024-01-14T20:00:00Z")), eq(1), eq(20));
+  }
+
+  @Test
+  void shouldContinueTenMinutesBeforeEndOfLastEntry() {
+    // given
+    when(mockClient.getMetadataHistory(anyString(), any(Instant.class), anyInt(), anyInt()))
+        .thenReturn(
+            createSuccessResponse(
+                entryWithEnd(
+                    "SONG 1", "ARTIST 1", "2024-01-14T19:00:00.000Z", "2024-01-14T19:03:30.000Z")))
+        .thenReturn(createEmptyResponse());
+
+    // when
+    bundesmuxLoader.load(TEST_STREAM_NAME);
+
+    // then
+    verify(mockClient)
+        .getMetadataHistory(
+            eq(TEST_STREAM_NAME), eq(Instant.parse("2024-01-14T18:53:00Z")), eq(1), eq(20));
   }
 }

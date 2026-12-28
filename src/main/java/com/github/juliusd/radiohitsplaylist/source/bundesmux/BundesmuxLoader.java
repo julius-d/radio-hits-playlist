@@ -34,29 +34,20 @@ public class BundesmuxLoader {
 
     while (currentTime.isAfter(endTime)) {
       try {
-        String args = BundesmuxArgsEncoder.buildArgs(streamName, currentTime, 1, 20);
-        String jsResponse = bundesmuxClient.getMetadataHistory(args);
-        String json = BundesmuxResponseExtractor.extractJson(jsResponse);
+        String json = bundesmuxClient.getMetadataHistory(streamName, currentTime, 1, 20);
 
         BundesmuxApiResponse response = objectMapper.readValue(json, BundesmuxApiResponse.class);
 
-        if (response.getSuccess() == null
-            || !response.getSuccess()
-            || response.getData() == null
-            || response.getData().getEntries() == null) {
+        if (response == null || response.docs() == null || response.docs().isEmpty()) {
           break;
         }
 
-        List<BundesmuxMetadataEntry> entries = response.getData().getEntries();
-
-        if (entries.isEmpty()) {
-          break;
-        }
+        List<BundesmuxMetadataEntry> entries = response.docs();
 
         // Process entries and add to track list
         for (BundesmuxMetadataEntry entry : entries) {
-          String title = TextNormalizer.normalizeIfAllCaps(entry.getTitle());
-          String artist = TextNormalizer.normalizeIfAllCaps(entry.getArtist());
+          String title = TextNormalizer.normalizeIfAllCaps(entry.title());
+          String artist = TextNormalizer.normalizeIfAllCaps(entry.artist());
 
           if (title != null
               && artist != null
@@ -69,7 +60,7 @@ public class BundesmuxLoader {
           }
         }
 
-        String lastEndDate = entries.get(entries.size() - 1).getEndDate();
+        String lastEndDate = entries.get(entries.size() - 1).endDate();
         if (lastEndDate == null) {
           break;
         }
